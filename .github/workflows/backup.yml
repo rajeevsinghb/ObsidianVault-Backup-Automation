@@ -1,0 +1,87 @@
+name: Encrypted ObsidianVault backup
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 18 * * *" # 23:53 IST daily
+
+permissions:
+  contents: read
+
+concurrency:
+  group: obsidianvault-drive-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout private vault
+        uses: actions/checkout@v4
+        with:
+          repository: rajeevsinghb/ObsidianVault
+          ref: main
+          token: ${{ secrets.VAULT_READ_TOKEN }}
+          path: vault
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install backup tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y restic rclone
+
+      - name: Configure encrypted backup
+        env:
+          DRIVE_CLIENT_ID: ${{ secrets.DRIVE_CLIENT_ID }}
+          DRIVE_CLIENT_SECRET: ${{ secrets.DRIVE_CLIENT_SECRET }}
+          DRIVE_REFRESH_TOKEN: ${{ secrets.DRIVE_REFRESH_TOKEN }}
+          RESTIC_PASSWORD: ${{ secrets.RESTIC_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.config/rclone"
+          jq -n \
+            --arg client_id "$DRIVE_CLIENT_ID" \
+            --arg client_secret "$DRIVE_CLIENT_SECRET" \
+            --arg refresh_token "$DRIVE_REFRESH_TOKEN" \
+            '{
+              type: "drive",
+              client_id: $client_id,
+              client_secret: $client_secret,
+              scope: "drive.file",
+              token: {
+                access_token: "",
+                token_type: "Bearer",
+                refresh_token: $refresh_token,
+                expiry: "2000-01-01T00:00:00Z"
+              }
+            }' > "$HOME/.config/rclone/rclone.conf"
+          chmod 600 "$HOME/.config/rclone/rclone.conf"
+          test -n "$RESTIC_PASSWORD"
+          echo "RESTIC_REPOSITORY=rclone:drive:ObsidianVault-Backups/restic" >> "$GITHUB_ENV"
+
+      - name: Create encrypted snapshot
+        env:
+          RESTIC_PASSWORD: ${{ secrets.RESTIC_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if ! restic snapshots >/dev/null 2>&1; then
+            restic init
+          fi
+          git -C vault bundle create "$RUNNER_TEMP/ObsidianVault.bundle" --all
+          restic backup vault --exclude vault/.git "$RUNNER_TEMP/ObsidianVault.bundle"
+          restic check
+
+      - name: Apply retention after successful backup and check
+        if: success()
+        env:
+          RESTIC_PASSWORD: ${{ secrets.RESTIC_PASSWORD }}
+        run: |
+          set -euo pipefail
+          restic forget --keep-daily 7 --keep-weekly 4 --keep-monthly 12 --prune
+
+      - name: Remove temporary credentials
+        if: always()
+        run: |
+          rm -f "$HOME/.config/rclone/rclone.conf" "$RUNNER_TEMP/ObsidianVault.bundle"
