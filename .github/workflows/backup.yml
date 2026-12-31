@@ -182,3 +182,4 @@ jobs:
         if: always()
         run: |
           rm -f "$HOME/.config/rclone/rclone.conf" "$RUNNER_TEMP/google-oauth-token.json" "$RUNNER_TEMP/rclone-token.json" "$RUNNER_TEMP/ObsidianVault.bundle"
+          rm -rf "$RUNNER_TEMP/restore-verification" "$RUNNER_TEMP/bundle-verification-repo" "$RUNNER_TEMP/bundle-restored-checkout"
