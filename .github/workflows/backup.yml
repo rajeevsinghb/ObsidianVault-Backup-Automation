@@ -8,6 +8,11 @@ on:
         required: false
         type: boolean
         default: false
+      verify_restore:
+        description: "Run an isolated restore verification only (does not create a backup or change retention)"
+        required: false
+        type: boolean
+        default: false
   schedule:
     - cron: "23 18 * * *" # 23:53 IST daily
 
@@ -125,7 +130,7 @@ jobs:
           restic init
 
       - name: Verify existing Restic repository
-        if: github.event_name != 'workflow_dispatch' || inputs.initialize_repository
+        if: github.event_name != 'workflow_dispatch' || inputs.initialize_repository || inputs.verify_restore
         env:
           RESTIC_PASSWORD: ${{ secrets.RESTIC_PASSWORD }}
         run: |
@@ -141,6 +146,29 @@ jobs:
           git -C vault bundle create "$RUNNER_TEMP/ObsidianVault.bundle" --all
           restic backup vault --exclude vault/.git "$RUNNER_TEMP/ObsidianVault.bundle"
           restic check
+
+      - name: Restore and verify snapshot in isolated temporary directory
+        if: github.event_name == 'workflow_dispatch' && inputs.verify_restore
+        env:
+          RESTIC_PASSWORD: ${{ secrets.RESTIC_PASSWORD }}
+        run: |
+          set -euo pipefail
+          RESTORE_ROOT="$RUNNER_TEMP/restore-verification"
+          mkdir -p "$RESTORE_ROOT"
+          restic restore latest --target "$RESTORE_ROOT"
+          BUNDLE_PATH="$(find "$RESTORE_ROOT" -type f -name 'ObsidianVault.bundle' -print -quit)"
+          VAULT_PATH="$(find "$RESTORE_ROOT" -type d -name vault -print -quit)"
+          test -n "$BUNDLE_PATH"
+          test -n "$VAULT_PATH"
+          test -d "$VAULT_PATH/.git" || test -f "$VAULT_PATH/README.md" || test "$(find "$VAULT_PATH" -type f | wc -l)" -gt 0
+          VERIFY_REPO="$RUNNER_TEMP/bundle-verification-repo"
+          git init "$VERIFY_REPO"
+          git -C "$VERIFY_REPO" bundle verify "$BUNDLE_PATH"
+          git -C "$VERIFY_REPO" bundle list-heads "$BUNDLE_PATH" | grep -q .
+          CHECKOUT_PATH="$RUNNER_TEMP/bundle-restored-checkout"
+          git clone "$BUNDLE_PATH" "$CHECKOUT_PATH"
+          git -C "$CHECKOUT_PATH" rev-parse --verify HEAD >/dev/null
+          echo "Restore verification passed: vault files restored and Git bundle verified/cloned successfully."
 
       - name: Apply retention after successful backup and check
         if: success() && (github.event_name != 'workflow_dispatch' || inputs.initialize_repository)
