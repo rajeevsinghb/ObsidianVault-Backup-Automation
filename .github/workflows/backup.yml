@@ -148,7 +148,7 @@ jobs:
           RESTIC_PASSWORD: ${{ secrets.RESTIC_PASSWORD }}
         run: |
           set -euo pipefail
-          git -C vault bundle create "$RUNNER_TEMP/ObsidianVault.bundle" "$RUNNER_TEMP/selected-restore.tar.gz" --all
+          git -C vault bundle create "$RUNNER_TEMP/ObsidianVault.bundle" --all
           restic backup vault --exclude vault/.git "$RUNNER_TEMP/ObsidianVault.bundle"
           restic check
 
@@ -217,5 +217,5 @@ jobs:
       - name: Remove temporary credentials
         if: always()
         run: |
-          rm -f "$HOME/.config/rclone/rclone.conf" "$RUNNER_TEMP/google-oauth-token.json" "$RUNNER_TEMP/rclone-token.json" "$RUNNER_TEMP/ObsidianVault.bundle"
+          rm -f "$HOME/.config/rclone/rclone.conf" "$RUNNER_TEMP/google-oauth-token.json" "$RUNNER_TEMP/rclone-token.json" "$RUNNER_TEMP/ObsidianVault.bundle" "$RUNNER_TEMP/selected-restore.tar.gz"
           rm -rf "$RUNNER_TEMP/restore-verification" "$RUNNER_TEMP/selected-restore" "$RUNNER_TEMP/bundle-verification-repo" "$RUNNER_TEMP/bundle-restored-checkout"
