@@ -14,6 +14,16 @@ This public repository contains automation only. Vault contents and credentials 
 
 The backup contains the checked-out vault files (excluding the checkout's local `.git` metadata) and a Git bundle containing the fetched refs/history.
 
+## Restore an individual file or folder
+
+1. Open Actions -> Encrypted ObsidianVault backup -> Run workflow.
+2. Leave `Initialize repository` and `Verify full restore` unchecked.
+3. In `Restore selected file/folder path`, enter a path relative to the vault root, for example `Projects/Notes.md` or `Daily Notes`.
+4. Run the workflow. It restores that path from the latest encrypted snapshot into an isolated runner directory and uploads a `.tar.gz` artifact.
+5. Download the artifact from the completed run and extract it locally. Review the contents before copying anything into the live vault.
+
+This operation does not overwrite the source vault, create a new backup, or change retention. The artifact is retained by GitHub for 7 days. Use a vault-relative path; absolute paths and parent-directory traversal are rejected. A missing path fails safely.
+
 ## Required Actions secrets
 
 Set these in Settings -> Secrets and variables -> Actions:
