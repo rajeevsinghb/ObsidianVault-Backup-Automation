@@ -16,6 +16,8 @@ The backup contains the checked-out vault files (excluding the checkout's local 
 
 ## Restore an individual file or folder
 
+See the short [Restore Guide](RESTORE-GUIDE.md) for the step-by-step download and extraction instructions.
+
 1. Open Actions -> Encrypted ObsidianVault backup -> Run workflow.
 2. Leave `Initialize repository` and `Verify full restore` unchecked.
 3. In `Restore selected file/folder path`, enter a path relative to the vault root, for example `Projects/Notes.md` or `Daily Notes`.
