@@ -165,12 +165,12 @@ jobs:
           snapshots = json.loads(pathlib.Path(sys.argv[1]).read_text())
           summary = pathlib.Path(sys.argv[2])
           with summary.open("a", encoding="utf-8") as out:
-              out.write("## Available retained backup snapshots\\n\\n")
+              out.write("## Available retained backup snapshots\n\n")
               if not snapshots:
-                  out.write("No snapshots are currently available.\\n")
+                  out.write("No snapshots are currently available.\n")
               else:
-                  out.write("| Backup date/time (IST) | Age | Snapshot ID | Host | Backed-up paths |\\n")
-                  out.write("|---|---:|---|---|---|\\n")
+                  out.write("| Backup date/time (IST) | Age | Snapshot ID | Host | Backed-up paths |\n")
+                  out.write("|---|---:|---|---|---|\n")
                   now = datetime.datetime.now(datetime.timezone.utc)
                   for item in sorted(snapshots, key=lambda x: x.get("time", ""), reverse=True):
                       stamp = datetime.datetime.fromisoformat(item["time"].replace("Z", "+00:00"))
@@ -181,8 +181,8 @@ jobs:
                       sid = item.get("id", "")
                       paths = ", ".join(item.get("paths", []))
                       host = item.get("hostname", "")
-                      out.write(f"| {ist:%Y-%m-%d %H:%M} | {age} | `{sid}` | {host} | {paths} |\\n")
-              out.write("\\nCopy the full Snapshot ID into the **Snapshot ID** input when running a selective restore.\\n")
+                      out.write(f"| {ist:%Y-%m-%d %H:%M} | {age} | `{sid}` | {host} | {paths} |\n")
+              out.write("\nCopy the full Snapshot ID into the **Snapshot ID** input when running a selective restore.\n")
           print(f"Listed {len(snapshots)} retained snapshot(s) in the workflow summary.")
           PY
 
