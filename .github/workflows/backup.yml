@@ -57,10 +57,12 @@ jobs:
             refresh_token: $refresh_token,
             expiry: "2000-01-01T00:00:00Z"
           }')"
-          rclone config create drive drive \
+          timeout 60s rclone config create drive drive \
             client_id "$DRIVE_CLIENT_ID" \
             client_secret "$DRIVE_CLIENT_SECRET" \
             scope drive \
+            config_is_local false \
+            config_refresh_token false \
             token "$TOKEN_JSON" >/dev/null
           chmod 600 "$HOME/.config/rclone/rclone.conf"
           echo "RESTIC_REPOSITORY=rclone:drive:ObsidianVault-Backups/restic" >> "$GITHUB_ENV"
