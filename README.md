@@ -14,6 +14,26 @@ This public repository contains automation only. Vault contents and credentials 
 
 The backup contains the checked-out vault files (excluding the checkout's local `.git` metadata) and a Git bundle containing the fetched refs/history.
 
+## Credentials: where to find them
+
+**Password-manager reference:** Bitwarden → Secure Note named **ObsidianVault Backup System**.
+
+That note should contain the five values configured as GitHub Actions secrets:
+
+| Bitwarden entry | Matching GitHub Actions secret | Used for |
+|---|---|---|
+| Private vault read token | `VAULT_READ_TOKEN` | Read/checkout the private ObsidianVault repository |
+| Google OAuth client ID | `DRIVE_CLIENT_ID` | Google Drive OAuth authentication |
+| Google OAuth client secret | `DRIVE_CLIENT_SECRET` | Google Drive OAuth authentication |
+| Google OAuth refresh token | `DRIVE_REFRESH_TOKEN` | Renew Google Drive access |
+| Restic encryption password | `RESTIC_PASSWORD` | Decrypt and restore encrypted backups |
+
+**When needed:** Normally, GitHub Actions reads the configured secrets automatically. Open the Bitwarden note when rebuilding the setup, replacing an expired/revoked credential, configuring a new recovery environment, or manually accessing the Restic repository. The Restic password is essential: without the correct password, encrypted backup data cannot be decrypted.
+
+Keep the Bitwarden note itself private. Never paste credential values into this repository, issues, workflow inputs, logs, or chat. GitHub Actions secrets and Bitwarden are separate: Bitwarden is the secure recovery reference; Actions secrets are what the workflow uses.
+
+Also keep your GitHub and Google account recovery methods/2FA backup codes in your password manager, preferably as separate secure entries. Do not put those codes in this repository.
+
 ## Restore an individual file or folder
 
 See the short [Restore Guide](RESTORE-GUIDE.md) for the step-by-step download and extraction instructions.

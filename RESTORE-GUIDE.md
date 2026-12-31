@@ -2,6 +2,8 @@
 
 Use this guide to choose **any currently retained snapshot**, then download one file or folder from that snapshot. The operation does not overwrite your live vault.
 
+> **Credential reference:** If you need to recover or reconfigure backup credentials, open Bitwarden → Secure Note **ObsidianVault Backup System**. The [README credentials section](README.md#credentials-where-to-find-them) explains each entry and when it is needed. Never put credential values in this guide or repository.
+
 ## Step 1 — List available backup snapshots
 
 1. Open the [Encrypted ObsidianVault backup workflow](../../actions/workflows/backup.yml).
