@@ -148,7 +148,7 @@ jobs:
           RESTIC_PASSWORD: ${{ secrets.RESTIC_PASSWORD }}
         run: |
           set -euo pipefail
-          git -C vault bundle create "$RUNNER_TEMP/ObsidianVault.bundle" --all
+          git -C vault bundle create "$RUNNER_TEMP/ObsidianVault.bundle" "$RUNNER_TEMP/selected-restore.tar.gz" --all
           restic backup vault --exclude vault/.git "$RUNNER_TEMP/ObsidianVault.bundle"
           restic check
 
@@ -194,6 +194,7 @@ jobs:
             echo "Requested path was not found in the latest snapshot: $RESTORE_PATH" >&2
             exit 1
           fi
+          tar -czf "$RUNNER_TEMP/selected-restore.tar.gz" -C "$RESTORE_ROOT/vault" -- "$RESTORE_PATH"
           echo "Selected restore prepared successfully: $RESTORE_PATH"
 
       - name: Upload selected restore artifact
@@ -201,7 +202,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: obsidian-selected-restore-${{ github.run_id }}
-          path: ${{ runner.temp }}/selected-restore/vault/${{ inputs.restore_path }}
+          path: ${{ runner.temp }}/selected-restore.tar.gz
           if-no-files-found: error
           retention-days: 7
 
