@@ -1,21 +1,37 @@
-# Restore a file or folder
+# Restore a file or folder from a chosen backup date
 
-Use this when you need to download **one file** or **one folder** from the latest encrypted ObsidianVault backup.
+Use this guide to choose **any currently retained snapshot**, then download one file or folder from that snapshot. The operation does not overwrite your live vault.
 
-## Steps
+## Step 1 — List available backup snapshots
 
 1. Open the [Encrypted ObsidianVault backup workflow](../../actions/workflows/backup.yml).
 2. Click **Run workflow**.
-3. Leave **Initialize repository** and **Verify full restore** unchecked.
-4. In **Restore selected file/folder path**, enter the exact path from the vault root (examples below).
+3. Check **List all currently retained backup snapshots**.
+4. Leave **Initialize repository**, **Verify full restore**, **Snapshot ID**, and **Restore selected file/folder path** unchanged/blank.
+5. Click **Run workflow** and wait for it to finish successfully.
+6. Open the completed run's **Summary**. The table lists every snapshot still retained by Restic, newest first, with:
+   - Backup date/time in IST
+   - Approximate age
+   - Full Snapshot ID
+   - Host and backed-up paths
+7. Copy the full Snapshot ID for the date/version you want.
+
+**Important:** The list contains snapshots that still exist under the retention policy. A snapshot already removed by retention/pruning cannot be restored.
+
+## Step 2 — Restore a file or folder from that snapshot
+
+1. Open **Run workflow** again.
+2. Leave **List all currently retained backup snapshots**, **Initialize repository**, and **Verify full restore** unchecked.
+3. Paste the copied full ID into **Snapshot ID**.
+4. In **Restore selected file/folder path**, enter the exact path relative to the vault root (examples below). Do not start it with `/`.
 5. Click **Run workflow** and wait for the run to finish successfully.
 6. Open that run's page. Under **Artifacts**, download `obsidian-selected-restore-<run-id>`.
-7. Extract the downloaded ZIP. Inside it, extract `selected-restore.tar.gz`. Your requested file/folder is inside the resulting `<path>` folder.
+7. Extract the downloaded ZIP. Inside it, extract `selected-restore.tar.gz`. Your requested file/folder is inside the resulting path folder.
 8. Check the restored contents, then copy only what you need into your live vault.
 
-## What path should I enter?
+If you leave **Snapshot ID** blank, the workflow uses the latest snapshot. For an older version, always paste the ID from Step 1.
 
-Enter the path relative to the vault root. Do not start it with `/`.
+## What path should I enter?
 
 | What you need | Enter this path |
 |---|---|
@@ -25,14 +41,14 @@ Enter the path relative to the vault root. Do not start it with `/`.
 
 **For a file, enter its complete filename including the extension** (for example, `.md`, `.html`, or `.png`). Do not remove the extension. For a folder, enter the folder path only; no extension is needed.
 
-Replace these examples with the actual path you need. Paths are case-sensitive and must match the names stored in the backup exactly.
+Paths are case-sensitive and must match the names stored in the selected snapshot exactly.
 
 ## Important
 
 - This is a **restore/download only** operation. It does not create a backup, delete snapshots, change retention, or overwrite your live vault.
-- The restore comes from the **latest available snapshot**, not necessarily the latest edit on your computer.
+- The snapshot date is the backup time, not necessarily the file's last-edit time. The restored file is the version captured in that snapshot.
 - The artifact is kept for **7 days**. Download it before it expires.
-- If the run fails, check the **Restore selected file or folder** step. A wrong, incomplete, or missing path will fail; correct the path and run again.
+- If the run fails, check the **Restore selected file or folder** step. A wrong, incomplete, or missing path—or a Snapshot ID that is not in the repository—will fail.
 - Review extracted files before copying them into your live vault. Treat downloaded HTML files as active content; do not open them unless you trust and have reviewed their source.
 
 For the full backup design and setup, see the [README](README.md).
