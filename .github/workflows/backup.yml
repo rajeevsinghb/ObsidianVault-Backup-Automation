@@ -62,6 +62,7 @@ jobs:
             client_secret "$DRIVE_CLIENT_SECRET" \
             scope drive \
             config_is_local false \
+            config_refresh_token false \
             token "$TOKEN_JSON" >/dev/null
           chmod 600 "$HOME/.config/rclone/rclone.conf"
           echo "RESTIC_REPOSITORY=rclone:drive:ObsidianVault-Backups/restic" >> "$GITHUB_ENV"
@@ -82,6 +83,7 @@ jobs:
           restic init
 
       - name: Verify existing Restic repository
+        if: github.event_name != 'workflow_dispatch' || inputs.initialize_repository
         env:
           RESTIC_PASSWORD: ${{ secrets.RESTIC_PASSWORD }}
         run: |
@@ -89,6 +91,7 @@ jobs:
           restic cat config >/dev/null
 
       - name: Create encrypted snapshot
+        if: github.event_name != 'workflow_dispatch' || inputs.initialize_repository
         env:
           RESTIC_PASSWORD: ${{ secrets.RESTIC_PASSWORD }}
         run: |
@@ -98,7 +101,7 @@ jobs:
           restic check
 
       - name: Apply retention after successful backup and check
-        if: success()
+        if: success() && (github.event_name != 'workflow_dispatch' || inputs.initialize_repository)
         env:
           RESTIC_PASSWORD: ${{ secrets.RESTIC_PASSWORD }}
         run: |
