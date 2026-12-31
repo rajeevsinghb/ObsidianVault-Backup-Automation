@@ -36,7 +36,15 @@ jobs:
       - name: Install backup tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y restic rclone jq
+          sudo apt-get install -y restic jq curl
+          # Ubuntu's archive may provide an obsolete rclone; install the official stable build.
+          curl --fail --silent --show-error --location https://rclone.org/install.sh | sudo bash
+          RCLONE_VERSION="$(rclone version | awk 'NR==1 {print $2}' | sed 's/^v//')"
+          if [ "$(printf '%s\\n' "1.67.0" "$RCLONE_VERSION" | sort -V | head -n1)" != "1.67.0" ]; then
+            echo "Unsupported rclone version: $RCLONE_VERSION (need >= 1.67.0)" >&2
+            exit 1
+          fi
+          echo "Using rclone $RCLONE_VERSION"
 
       - name: Configure encrypted backup
         env:
