@@ -9,10 +9,15 @@ on:
         type: boolean
         default: false
       verify_restore:
-        description: "Run an isolated restore verification only (does not create a backup or change retention)"
+        description: "Run an isolated full-vault restore verification only"
         required: false
         type: boolean
         default: false
+      restore_path:
+        description: "Optional vault-relative file/folder path to export from the latest snapshot (example: Projects/Notes.md)"
+        required: false
+        type: string
+        default: ""
   schedule:
     - cron: "23 18 * * *" # 23:53 IST daily
 
@@ -130,7 +135,7 @@ jobs:
           restic init
 
       - name: Verify existing Restic repository
-        if: github.event_name != 'workflow_dispatch' || inputs.initialize_repository || inputs.verify_restore
+        if: github.event_name != 'workflow_dispatch' || inputs.initialize_repository || inputs.verify_restore || inputs.restore_path != ''
         env:
           RESTIC_PASSWORD: ${{ secrets.RESTIC_PASSWORD }}
         run: |
@@ -170,6 +175,36 @@ jobs:
           git -C "$CHECKOUT_PATH" rev-parse --verify HEAD >/dev/null
           echo "Restore verification passed: vault files restored and Git bundle verified/cloned successfully."
 
+      - name: Restore selected file or folder as a downloadable artifact
+        if: github.event_name == 'workflow_dispatch' && inputs.restore_path != ''
+        env:
+          RESTIC_PASSWORD: ${{ secrets.RESTIC_PASSWORD }}
+          RESTORE_PATH: ${{ inputs.restore_path }}
+        run: |
+          set -euo pipefail
+          # Accept only a relative path inside the backed-up vault; reject traversal and absolute paths.
+          case "$RESTORE_PATH" in
+            ""|.|/*|..|../*|*/../*|*/..) echo "Invalid restore path: provide a vault-relative path without '..' segments." >&2; exit 1 ;;
+          esac
+          RESTORE_ROOT="$RUNNER_TEMP/selected-restore"
+          mkdir -p "$RESTORE_ROOT"
+          restic restore latest --target "$RESTORE_ROOT" --include "vault/$RESTORE_PATH"
+          RESTORED_PATH="$RESTORE_ROOT/vault/$RESTORE_PATH"
+          if [ ! -e "$RESTORED_PATH" ] && [ ! -L "$RESTORED_PATH" ]; then
+            echo "Requested path was not found in the latest snapshot: $RESTORE_PATH" >&2
+            exit 1
+          fi
+          echo "Selected restore prepared successfully: $RESTORE_PATH"
+
+      - name: Upload selected restore artifact
+        if: success() && github.event_name == 'workflow_dispatch' && inputs.restore_path != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: obsidian-selected-restore-${{ github.run_id }}
+          path: ${{ runner.temp }}/selected-restore/vault/${{ inputs.restore_path }}
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Apply retention after successful backup and check
         if: success() && (github.event_name != 'workflow_dispatch' || inputs.initialize_repository)
         env:
@@ -182,4 +217,4 @@ jobs:
         if: always()
         run: |
           rm -f "$HOME/.config/rclone/rclone.conf" "$RUNNER_TEMP/google-oauth-token.json" "$RUNNER_TEMP/rclone-token.json" "$RUNNER_TEMP/ObsidianVault.bundle"
-          rm -rf "$RUNNER_TEMP/restore-verification" "$RUNNER_TEMP/bundle-verification-repo" "$RUNNER_TEMP/bundle-restored-checkout"
+          rm -rf "$RUNNER_TEMP/restore-verification" "$RUNNER_TEMP/selected-restore" "$RUNNER_TEMP/bundle-verification-repo" "$RUNNER_TEMP/bundle-restored-checkout"
